@@ -1,6 +1,7 @@
 package com.dtmilano.android.culebratester2
 
 import android.app.UiAutomation
+import android.view.KeyEvent
 import android.content.Context
 import android.graphics.Point
 import android.view.Display
@@ -1520,6 +1521,44 @@ class KtorApplicationTest {
                 assertEquals(HttpStatusCode.OK, response.status())
                 val statusResponse = jsonResponse<StatusResponse>()
                 assertEquals("OK", statusResponse.status.value)
+            }
+        }
+    }
+
+    @Test
+    fun `test press back is OK when no window content change follows`() {
+        // UiDevice.pressBack() returns false when no TYPE_WINDOW_CONTENT_CHANGED event arrives in
+        // time -- which happens on real, successful back navigations (e.g. Compose with predictive
+        // back). The endpoint must report whether BACK was injected, not whether that event came.
+        val uiDeviceNoContentChange = mock<UiDevice> {
+            on { pressBack() } doReturn false
+            on { pressKeyCode(KeyEvent.KEYCODE_BACK, 0) } doReturn true
+        }
+        holder.uiDevice = uiDeviceNoContentChange
+
+        withTestApplication({ module(testing = true) }) {
+            handleRequest(HttpMethod.Get, "/v2/uiDevice/pressBack").apply {
+                assertEquals(HttpStatusCode.OK, response.status())
+                val statusResponse = jsonResponse<StatusResponse>()
+                assertEquals("OK", statusResponse.status.value)
+            }
+        }
+        verify(uiDeviceNoContentChange, times(1)).pressKeyCode(KeyEvent.KEYCODE_BACK, 0)
+    }
+
+    @Test
+    fun `test press back is ERROR when the key cannot be injected`() {
+        val uiDeviceInjectionFails = mock<UiDevice> {
+            on { pressKeyCode(KeyEvent.KEYCODE_BACK, 0) } doReturn false
+        }
+        holder.uiDevice = uiDeviceInjectionFails
+
+        withTestApplication({ module(testing = true) }) {
+            handleRequest(HttpMethod.Get, "/v2/uiDevice/pressBack").apply {
+                assertEquals(HttpStatusCode.OK, response.status())
+                val statusResponse = jsonResponse<StatusResponse>()
+                assertEquals("ERROR", statusResponse.status.value)
+                assertEquals("Cannot press BACK", statusResponse.errorMessage)
             }
         }
     }

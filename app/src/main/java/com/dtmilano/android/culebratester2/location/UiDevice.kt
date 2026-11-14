@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.util.Log
+import android.view.KeyEvent
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.EventCondition
 import androidx.test.uiautomator.SearchCondition
@@ -783,7 +784,17 @@ class UiDevice {
 
 
         fun response(): StatusResponse {
-            return pressKeyResponse(holder.uiDevice::pressBack, "BACK")
+            // Not uiDevice.pressBack(). Its boolean is not "was BACK pressed": it injects the key
+            // and then returns whether a TYPE_WINDOW_CONTENT_CHANGED accessibility event arrived
+            // within the key-press timeout. Plenty of correct back navigations never emit one in
+            // time (Jetpack Compose navigation with predictive back does not), so the endpoint
+            // reported ERROR while the app had gone back -- after stalling for the full timeout.
+            //
+            // pressKeyCode() reports whether the key event was injected, which is what this
+            // endpoint promises. waitForIdle() keeps pressBack()'s pre-press synchronization;
+            // callers that need to wait for the result can use waitForIdle/waitForWindowUpdate.
+            holder.uiDevice.waitForIdle()
+            return pressKeyResponse({ holder.uiDevice.pressKeyCode(KeyEvent.KEYCODE_BACK, 0) }, "BACK")
         }
     }
 
