@@ -1,10 +1,12 @@
 package com.dtmilano.android.culebratester2.location
 
+import com.dtmilano.android.culebratester2.CulebraTesterApplication
+import com.dtmilano.android.culebratester2.Holder
+import com.dtmilano.android.culebratester2.HolderHolder
 import io.ktor.locations.KtorExperimentalLocationsAPI
 import io.ktor.locations.Location
 import io.swagger.server.models.StatusResponse
-import org.apache.commons.io.IOUtils
-import java.util.concurrent.TimeUnit
+import javax.inject.Inject
 
 /**
  * See https://github.com/ktorio/ktor/issues/1660 for the reason why we need the extra parameter
@@ -27,19 +29,35 @@ class Am {
     class ForceStop(
         private val pkg: String,
         private val parent: Am = Am()) {
-        fun response(): io.swagger.server.models.StatusResponse {
-            val command = listOf("am", "force-stop", pkg)
-            println("Executing $command")
-            val pb = ProcessBuilder(command)
-            val p = pb.start()
-            val stdOut = IOUtils.toString(p.inputStream, Charsets.UTF_8)
-            val stdErr = IOUtils.toString(p.errorStream, Charsets.UTF_8)
-            val exitStatus = p.waitFor(30, TimeUnit.SECONDS)
-            println("$command: exit status: $exitStatus")
-            return if (exitStatus) {
-                StatusResponse(StatusResponse.Status.OK)
-            } else {
-                StatusResponse(StatusResponse.Status.ERROR, errorMessage = stdErr)
+        private var holder: Holder
+
+        @Inject
+        lateinit var holderHolder: HolderHolder
+
+        init {
+            CulebraTesterApplication().appComponent.inject(this)
+            holder = holderHolder.instance
+        }
+
+        /**
+         * Runs `am force-stop` through UiAutomation, so as the `shell` user. Started with
+         * ProcessBuilder it would run as this app's own uid, which lacks
+         * FORCE_STOP_PACKAGES (signature|privileged), and every call would fail with a
+         * SecurityException.
+         *
+         * `am force-stop` prints nothing on success, and UiDevice.executeShellCommand only
+         * captures stdout, so any output at all means something went wrong.
+         */
+        fun response(): StatusResponse {
+            return try {
+                val output = holder.uiDevice.executeShellCommand("am force-stop $pkg")
+                if (output.isBlank()) {
+                    StatusResponse(StatusResponse.Status.OK)
+                } else {
+                    StatusResponse(StatusResponse.Status.ERROR, errorMessage = output.trim())
+                }
+            } catch (e: Exception) {
+                StatusResponse(StatusResponse.Status.ERROR, errorMessage = e.toString())
             }
         }
     }

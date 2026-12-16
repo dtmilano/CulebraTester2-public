@@ -131,6 +131,10 @@ fun Application.module(testing: Boolean = false) {
                 call.respondRedirect(shutdownUrl, permanent = true)
             }
 
+            get<Am.ForceStop> {
+                call.respond(it.response())
+            }
+
             get<Configurator.GetWaitForIdleTimeout> {
                 call.respond(it.response())
             }
