@@ -9,7 +9,7 @@ info:
     - the server should have been started using `./culebratester2 start-server`
 
     then you will be able to invoke the API and see the responses.
-  version: 2.0.76
+  version: 2.0.77
 servers:
   - url: http://localhost:9987/v2
 paths:
@@ -296,6 +296,44 @@ paths:
         default:
           $ref: '#/components/responses/error'
       summary: Starts an Activity.
+    post:
+      description: 'Starts an Activity from a full Intent description: action, data,
+        categories, flags and typed extras, which the GET form cannot carry.
+        `cls` may be relative to `pkg` (`.MainActivity`), as in `am start -n`.
+        `FLAG_ACTIVITY_NEW_TASK` is always added, because the Intent is started
+        from a non-Activity context. Each extra names its `type` explicitly, because
+        JSON cannot tell an int from a long or a float from a double; its `value`
+        is a string parsed according to that type, like `am start --ez/--es/--ei/--el/--ef/--ed`.'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartActivityBody'
+            example:
+              pkg: com.example.app
+              cls: .MainActivity
+              extras:
+              - key: fixtures
+                type: boolean
+                value: 'true'
+              - key: fixtureScenario
+                type: string
+                value: offline
+        description: The Intent to start
+        required: true
+      responses:
+        '200':
+          $ref: '#/components/responses/ok'
+        '400':
+          content:
+            text/plain:
+              schema:
+                type: string
+          description: A required field is missing, an extra type is unknown, or a
+            value cannot be parsed as its type
+        default:
+          $ref: '#/components/responses/error'
+      summary: Starts an Activity from a full Intent description.
   /uiDevice/clearLastTraversedText:
     get:
       description: Clears the text from the last UI traversal event.
@@ -2537,6 +2575,59 @@ components:
         segmentSteps:
           type: integer
           minimum: 0
+    IntentExtra:
+      description: One Intent extra, with an explicit type.
+      type: object
+      required:
+      - key
+      - type
+      - value
+      properties:
+        key:
+          type: string
+        type:
+          type: string
+          enum:
+          - string
+          - boolean
+          - int
+          - long
+          - float
+          - double
+        value:
+          description: The value as a string, parsed according to `type`. Booleans
+            must be `true` or `false`.
+          type: string
+    StartActivityBody:
+      description: The body for **startActivity**. Only `pkg` and `cls` are required.
+      type: object
+      required:
+      - pkg
+      - cls
+      properties:
+        pkg:
+          description: The package name
+          type: string
+        cls:
+          description: The class name, absolute or relative to `pkg` (`.MainActivity`)
+          type: string
+        action:
+          description: The Intent action. Defaults to `android.intent.action.MAIN`.
+          type: string
+        uri:
+          description: The Intent data URI (i. e. https://example.com)
+          type: string
+        categories:
+          type: array
+          items:
+            type: string
+        flags:
+          description: Intent flags, or-ed with `FLAG_ACTIVITY_NEW_TASK`
+          type: integer
+        extras:
+          type: array
+          items:
+            $ref: '#/components/schemas/IntentExtra'
   examples:
     windowHierarchyChild:
       summary: A sample window hierarchy child

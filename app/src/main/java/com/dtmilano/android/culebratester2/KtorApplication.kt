@@ -32,6 +32,7 @@ import io.swagger.server.models.ClickBody
 import io.swagger.server.models.Locale
 import io.swagger.server.models.PerformTwoPointerGestureBody
 import io.swagger.server.models.Selector
+import io.swagger.server.models.StartActivityBody
 import io.swagger.server.models.SwipeBody
 import io.swagger.server.models.Text
 import java.io.File
@@ -180,8 +181,13 @@ fun Application.module(testing: Boolean = false) {
                 call.respond(it.response())
             }
 
-            get<TargetContext.StartActivity> {
+            get<TargetContext.StartActivity.Get> {
                 call.respond(it.response())
+            }
+
+            post<TargetContext.StartActivity.Post> {
+                val body = call.receive<StartActivityBody>()
+                call.respond(it.response(body))
             }
 
             get<UiDevice.ClearLastTraversedText> {
