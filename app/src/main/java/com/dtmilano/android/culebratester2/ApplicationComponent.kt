@@ -21,7 +21,8 @@ interface ApplicationComponent {
     fun objectStore(): ObjectStore
     fun inject(objectStore: com.dtmilano.android.culebratester2.location.ObjectStore)
     fun inject(list: com.dtmilano.android.culebratester2.location.ObjectStore.List)
-    fun inject(startActivity: TargetContext.StartActivity)
+    fun inject(get: TargetContext.StartActivity.Get)
+    fun inject(post: TargetContext.StartActivity.Post)
     fun inject(forceStop: Am.ForceStop)
     fun inject(dumpWindowHierarchy: UiDevice.DumpWindowHierarchy)
     fun inject(screenshot: UiDevice.Screenshot)
